@@ -26,6 +26,16 @@ export class MergeGatewayChatModel implements INodeType {
 		defaults: {
 			name: 'Merge Gateway Chat Model',
 		},
+		// Subcategories live in the inline codex (not the .node.json codex
+		// file) so the node is grouped under AI → Language Models → Chat
+		// Models. n8n's community-node verification only permits a fixed set
+		// of fields in the .node.json file, which excludes subcategories.
+		codex: {
+			subcategories: {
+				AI: ['Language Models', 'Root Nodes'],
+				'Language Models': ['Chat Models (Recommended)'],
+			},
+		},
 		inputs: [],
 		outputs: [NodeConnectionTypes.AiLanguageModel],
 		outputNames: ['Model'],

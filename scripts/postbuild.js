@@ -109,7 +109,11 @@ apiDesc.codex = loadCodex('MergeAgentHandler');
 
 const gatewayDesc = { ...gatewayNode.description };
 applyThemedIconUrl(gatewayDesc, 'MergeGatewayChatModel');
-gatewayDesc.codex = loadCodex('MergeGatewayChatModel');
+// Merge the inline codex (AI subcategories for panel placement) over the
+// .node.json codex file (categories, alias, resources). Subcategories are
+// kept inline rather than in the .node.json file because n8n's community-node
+// verification only permits a fixed set of fields in that file.
+gatewayDesc.codex = { ...gatewayNode.description.codex, ...loadCodex('MergeGatewayChatModel') };
 
 fs.writeFileSync(
 	path.join(dist, 'types/nodes.json'),
