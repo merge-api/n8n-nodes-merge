@@ -17,6 +17,7 @@ import {
 	searchToolsByIntent,
 } from './mcpClient';
 
+import { resolveFixedModeExpressions } from '../shared/resolveFixedModeExpressions';
 import type { McpTool } from './types';
 
 export class MergeAgentHandlerTools implements INodeType {
@@ -277,10 +278,12 @@ export class MergeAgentHandlerTools implements INodeType {
 
 				// Read arguments — check agent param first, fall back to standalone
 				let toolArgumentsRaw: unknown = '{}';
+				let toolArgumentsParam = 'toolArguments';
 				try {
 					const agentArgs = this.getNodeParameter('toolArgumentsAgent', i, '') as string;
 					if (agentArgs && agentArgs !== '{}') {
 						toolArgumentsRaw = agentArgs;
+						toolArgumentsParam = 'toolArgumentsAgent';
 					}
 				} catch {
 					// hidden in standalone mode
@@ -293,26 +296,14 @@ export class MergeAgentHandlerTools implements INodeType {
 					}
 				}
 
-				// Resolve any inline {{ }} expressions in the JSON string.
-				// n8n only auto-resolves expressions when a field is toggled
-				// to expression mode in the UI; users frequently write
-				// `{"id": "{{ $json.id }}"}` in fixed mode and expect it to
-				// work. Re-evaluating with an `=` prefix interpolates per
-				// item (using the same `i` index) and supports values
-				// returned as either a string or an object.
-				if (
-					typeof toolArgumentsRaw === 'string' &&
-					toolArgumentsRaw.includes('{{')
-				) {
-					try {
-						toolArgumentsRaw = this.evaluateExpression(
-							`=${toolArgumentsRaw}`,
-							i,
-						) as unknown;
-					} catch {
-						// Leave as-is; JSON.parse below will surface a useful error
-					}
-				}
+				// Resolve inline {{ }} the author typed in fixed mode. Never
+				// re-evaluates model-filled ($fromAI) arguments.
+				toolArgumentsRaw = resolveFixedModeExpressions(
+					this,
+					toolArgumentsParam,
+					toolArgumentsRaw,
+					i,
+				);
 
 				// ── Agent mode: resolve tool ──
 				if (!toolName && agentToolName) {
